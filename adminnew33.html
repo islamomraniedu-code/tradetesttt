@@ -1,0 +1,1550 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Admin Tradeversity</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<style>
+:root{
+  --bg:#050508;--bg2:#0a0a0f;--card:#0f1116;
+  --text:#f0f0f5;--muted:#9a9aa8;
+  --accent:#00f2ff;--accent-rgb:0,242,255;
+  --green:#00e676;--red:#ff4757;--yellow:#ffc847;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:'DM Mono',monospace;font-size:14px}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(0,242,255,0.2);border-radius:99px}
+
+/* ── LAYOUT ── */
+.app-wrapper{display:flex;height:100vh}
+.sidebar{width:240px;background:#0d0d12;border-right:1px solid rgba(255,255,255,0.05);display:flex;flex-direction:column;transition:margin-left 0.3s;overflow-y:auto;position:relative;z-index:100;flex-shrink:0}
+.sidebar.collapsed{margin-left:-240px}
+.sidebar-logo{padding:20px 18px 14px;display:flex;align-items:center;gap:10px}
+.sidebar-logo-text{font-family:Syne,system-ui;font-weight:800;font-size:13px;letter-spacing:2.5px;text-transform:uppercase;line-height:1}
+.sidebar-logo-text span.trade{color:#f5c842}
+.sidebar-logo-text span.versity{color:#ffffff}
+.sidebar-toggle{position:absolute;top:22px;right:-38px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);width:32px;height:32px;border-radius:8px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--muted);font-weight:700;transition:all 0.2s;font-size:14px}
+.sidebar-toggle:hover{background:rgba(255,255,255,0.1);color:var(--text)}
+.sidebar-nav{flex:1;padding:8px 12px;display:flex;flex-direction:column;gap:2px}
+.sidebar-section-label{font-size:10px;font-weight:700;letter-spacing:1.2px;color:rgba(255,255,255,0.25);text-transform:uppercase;padding:14px 10px 6px;margin-top:4px}
+.sidebar-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:9px;cursor:pointer;font-size:13px;color:rgba(255,255,255,0.5);transition:all 0.2s;border:none;font-family:inherit;font-weight:500;white-space:nowrap;border-left:2px solid transparent}
+.sidebar-item:hover{background:rgba(255,255,255,0.05);color:rgba(255,255,255,0.85)}
+.sidebar-item.active{background:rgba(0,212,180,0.1);color:#00d4b4;border-left:2px solid #00d4b4}
+.sidebar-item .s-icon{width:20px;display:flex;align-items:center;justify-content:center;flex-shrink:0;opacity:0.7}
+.sidebar-item .s-icon svg{display:block;flex-shrink:0}
+.sidebar-item:hover .s-icon,.sidebar-item.active .s-icon{opacity:1}
+.sidebar-footer{padding:14px;border-top:1px solid rgba(255,255,255,0.06);margin-top:auto}
+.sidebar-user{display:flex;align-items:center;gap:10px;padding:10px 8px;border-radius:10px;margin-bottom:10px}
+.sidebar-avatar{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#00d4b4,#0088ff);display:flex;align-items:center;justify-content:center;font-family:Syne;font-weight:800;font-size:14px;color:#fff;flex-shrink:0}
+.sidebar-user-info{flex:1;min-width:0}
+.sidebar-user-name{font-size:13px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sidebar-user-status{font-size:11px;color:#00d4b4;display:flex;align-items:center;gap:4px;margin-top:2px}
+.sidebar-user-status::before{content:'';width:6px;height:6px;border-radius:50%;background:#00d4b4;display:inline-block;flex-shrink:0}
+.sidebar-logout{width:100%;padding:10px;border-radius:9px;border:1px solid rgba(255,71,87,0.3);background:rgba(255,71,87,0.08);color:#ff4757;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:all 0.2s;letter-spacing:0.3px}
+.sidebar-logout:hover{background:rgba(255,71,87,0.18);border-color:rgba(255,71,87,0.5)}
+.main-content{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.container{max-width:100%;margin:0;padding:28px 24px;overflow-y:auto;flex:1}
+.header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:32px;flex-wrap:wrap}
+.h-title{font-family:Syne,system-ui;font-weight:800;font-size:26px;background:linear-gradient(135deg,#00f2ff,#0088ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.h-sub{font-size:12px;color:var(--muted);margin-top:3px}
+
+/* ── CARDS ── */
+.card{background:linear-gradient(135deg,rgba(10,10,15,0.9),rgba(15,17,22,0.7));border:1px solid rgba(0,242,255,0.08);border-radius:14px;padding:20px;backdrop-filter:blur(10px)}
+
+/* ── BUTTONS ── */
+.btn{display:inline-flex;align-items:center;gap:6px;background:linear-gradient(135deg,var(--accent),#00a8cc);color:#000;padding:9px 14px;border-radius:9px;border:none;cursor:pointer;font-weight:700;font-size:12px;transition:all 0.2s}
+.btn:hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(0,242,255,0.25)}
+.btn:active{transform:translateY(0)}
+.btn-ghost{background:rgba(0,242,255,0.06);color:var(--accent);border:1px solid rgba(0,242,255,0.18)}
+.btn-ghost:hover{background:rgba(0,242,255,0.12)}
+.btn-warn{background:linear-gradient(135deg,rgba(255,181,71,0.15),rgba(255,181,71,0.08));color:#ffb547;border:1px solid rgba(255,181,71,0.25)}
+.btn-warn:hover{background:rgba(255,181,71,0.2)}
+.btn-danger{background:linear-gradient(135deg,rgba(255,71,87,0.15),rgba(255,71,87,0.08));color:#ff4757;border:1px solid rgba(255,71,87,0.25)}
+.btn-danger:hover{background:rgba(255,71,87,0.2)}
+.btn-sm{padding:5px 10px;font-size:11px;border-radius:7px}
+
+/* ── INPUTS ── */
+.input{width:100%;padding:11px 14px;border-radius:10px;border:1px solid rgba(0,242,255,0.12);background:rgba(255,255,255,0.02);color:var(--text);font-size:13px;font-family:inherit;transition:all 0.25s}
+.input:focus{border-color:rgba(0,242,255,0.4);background:rgba(0,242,255,0.04);box-shadow:0 0 0 3px rgba(0,242,255,0.08)}
+
+/* ── LOGIN ── */
+.login-screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.85);z-index:9999;backdrop-filter:blur(8px)}
+.login-box{background:linear-gradient(145deg,rgba(15,17,22,0.95),rgba(10,10,15,0.95));padding:36px;border-radius:18px;border:1px solid rgba(0,242,255,0.1);width:360px;text-align:center;box-shadow:0 24px 48px rgba(0,0,0,0.4)}
+.login-box .logo{font-family:Syne;font-size:20px;font-weight:800;background:linear-gradient(135deg,#00f2ff,#0088ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:12px}
+
+/* ── TABLE ── */
+.table-wrap{overflow:auto;border-radius:10px;border:1px solid rgba(0,242,255,0.07)}
+.table{width:100%;border-collapse:collapse;min-width:720px}
+.table thead{background:linear-gradient(135deg,rgba(0,242,255,0.07),rgba(0,168,204,0.03))}
+.table th{padding:11px 14px;text-align:left;border-bottom:1px solid rgba(0,242,255,0.1);font-size:11px;font-weight:700;color:#00f2ff;text-transform:uppercase;letter-spacing:0.6px;white-space:nowrap}
+.table td{padding:11px 14px;border-bottom:1px solid rgba(255,255,255,0.03);font-size:12.5px;vertical-align:middle}
+.table tbody tr{transition:background 0.15s;cursor:pointer}
+.table tbody tr:hover{background:rgba(0,242,255,0.04)}
+.table tbody tr:last-child td{border-bottom:none}
+
+/* ── STUDENT NAME CLICKABLE ── */
+.stu-name-cell{color:var(--accent);font-weight:600;cursor:pointer;position:relative;display:inline-block}
+.stu-name-cell:hover{text-decoration:underline}
+
+/* ── INFO TOOLTIP POPUP ── */
+.info-tooltip{position:fixed;z-index:8000;background:linear-gradient(135deg,rgba(10,10,18,0.98),rgba(5,5,10,0.98));border:1px solid rgba(0,242,255,0.2);border-radius:12px;padding:16px;min-width:260px;opacity:0;pointer-events:none;transform:translateY(-4px) scale(0.95);transition:all 0.2s}
+.info-tooltip.visible{opacity:1;transform:translateY(0) scale(1)}
+.info-tooltip-title{font-family:Syne;font-weight:700;font-size:15px;margin-bottom:10px;color:var(--accent)}
+.info-tooltip-row{display:flex;justify-content:space-between;gap:12px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,0.04);font-size:12px}
+.info-tooltip-row:last-child{border-bottom:none}
+.info-tooltip-row .lbl{color:var(--muted)}
+.info-tooltip-row .val{font-weight:600;color:var(--text)}
+
+/* ── MODAL (trade detail / student view) ── */
+.modal-overlay{position:fixed;inset:0;z-index:7000;background:rgba(0,0,0,0.65);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;pointer-events:none;transition:all 0.3s}
+.modal-overlay.open{opacity:1;pointer-events:all}
+.modal-box{background:linear-gradient(145deg,rgba(12,12,18,0.98),rgba(8,8,14,0.98));border:1px solid rgba(0,242,255,0.1);border-radius:18px;width:100%;max-height:88vh;overflow:hidden;display:flex;flex-direction:column;transform:translateY(16px) scale(0.95);transition:transform 0.3s}
+.modal-overlay.open .modal-box{transform:translateY(0) scale(1)}
+.modal-header{display:flex;align-items:center;justify-content:space-between;padding:18px 22px;border-bottom:1px solid rgba(0,242,255,0.08);flex-shrink:0}
+.modal-title{font-family:Syne;font-weight:800;font-size:18px}
+.modal-close{background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);color:var(--muted);width:32px;height:32px;border-radius:8px;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;transition:all 0.2s}
+.modal-close:hover{background:rgba(255,71,87,0.15);border-color:rgba(255,71,87,0.3);color:#ff4757}
+.modal-body{overflow:auto;padding:22px;flex:1}
+
+/* Student modal size */
+.modal-box.modal-lg{max-width:900px}
+/* Trade detail modal size */
+.modal-box.modal-md{max-width:580px}
+
+/* ── METRIC CARDS (legacy, kept for compat) ── */
+.metrics-row{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+.metric-card{background:linear-gradient(135deg,rgba(0,242,255,0.07),rgba(0,168,204,0.03));border:1px solid rgba(0,242,255,0.1);border-radius:11px;padding:16px 18px;flex:1;min-width:130px;text-align:center}
+.metric-label{font-size:10px;text-transform:uppercase;color:var(--muted);letter-spacing:0.6px;font-weight:700;margin-bottom:10px}
+.metric-value{font-family:Syne,system-ui;font-weight:800;font-size:28px;line-height:1;color:var(--accent)}
+
+/* ── DASHBOARD HERO ── */
+.dash-hero{position:relative;border-radius:16px;padding:32px 28px;margin-bottom:20px;overflow:hidden;border:1px solid rgba(255,255,255,0.06);min-height:130px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.dash-hero-bg{position:absolute;inset:0;background:linear-gradient(135deg,rgba(0,212,180,0.08) 0%,rgba(0,136,255,0.06) 40%,rgba(245,200,66,0.04) 100%);z-index:0}
+.dash-hero-bg::before{content:'';position:absolute;top:-60px;right:-60px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(0,212,180,0.12),transparent 70%)}
+.dash-hero-bg::after{content:'';position:absolute;bottom:-40px;left:30%;width:160px;height:160px;border-radius:50%;background:radial-gradient(circle,rgba(0,136,255,0.08),transparent 70%)}
+.dash-hero-content{position:relative;z-index:1}
+.dash-greeting{font-size:13px;color:rgba(255,255,255,0.45);margin-bottom:4px;letter-spacing:0.3px}
+.dash-username{font-family:Syne,system-ui;font-weight:800;font-size:28px;color:#fff;line-height:1.1;margin-bottom:6px}
+.dash-username span{font-size:24px}
+.dash-subtitle{font-size:12px;color:rgba(255,255,255,0.35)}
+.dash-status-pill{position:relative;z-index:1;display:flex;align-items:center;gap:7px;background:rgba(0,212,180,0.1);border:1px solid rgba(0,212,180,0.2);border-radius:99px;padding:8px 14px;font-size:12px;color:#00d4b4;font-weight:600;white-space:nowrap;align-self:flex-start}
+.dash-status-dot{width:7px;height:7px;border-radius:50%;background:#00d4b4;box-shadow:0 0 6px #00d4b4;animation:pulse-dot 2s infinite}
+@keyframes pulse-dot{0%,100%{opacity:1}50%{opacity:0.4}}
+
+/* ── STATS ROW ── */
+.dash-stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+.dash-stat-card{background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.06);border-radius:13px;padding:16px;display:flex;align-items:center;gap:14px;transition:all 0.2s}
+.dash-stat-card:hover{background:rgba(255,255,255,0.04);border-color:rgba(255,255,255,0.1);transform:translateY(-1px)}
+.dash-stat-icon{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.dash-stat-label{font-size:11px;color:rgba(255,255,255,0.35);text-transform:uppercase;letter-spacing:0.6px;font-weight:700;margin-bottom:4px}
+.dash-stat-value{font-family:Syne,system-ui;font-weight:800;font-size:22px;color:#fff;line-height:1}
+
+/* ── BOTTOM ROW ── */
+.dash-bottom-row{display:grid;grid-template-columns:1fr 2fr;gap:14px}
+.dash-meta-card,.dash-activity-card{background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.06);border-radius:13px;padding:18px}
+.dash-meta-row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid rgba(255,255,255,0.04)}
+.dash-meta-row:last-child{border-bottom:none}
+.dash-meta-lbl{font-size:12px;color:rgba(255,255,255,0.35)}
+.dash-meta-val{font-size:12px;color:rgba(255,255,255,0.75);font-weight:600}
+.dash-activity-item{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,0.04)}
+.dash-activity-item:last-child{border-bottom:none}
+.dash-activity-avatar{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#00d4b4,#0088ff);display:flex;align-items:center;justify-content:center;font-family:Syne;font-weight:800;font-size:12px;color:#fff;flex-shrink:0}
+.dash-activity-info{flex:1;min-width:0}
+.dash-activity-name{font-size:13px;font-weight:600;color:rgba(255,255,255,0.8);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dash-activity-time{font-size:11px;color:rgba(255,255,255,0.3);margin-top:2px}
+.dash-activity-badge{font-size:11px;font-weight:700;padding:3px 8px;border-radius:6px;white-space:nowrap}
+.dash-activity-badge.pos{background:rgba(0,230,118,0.12);color:#00e676}
+.dash-activity-badge.neg{background:rgba(255,71,87,0.12);color:#ff4757}
+.dash-activity-badge.neu{background:rgba(255,255,255,0.06);color:rgba(255,255,255,0.4)}
+@media(max-width:900px){.dash-stats-row{grid-template-columns:repeat(2,1fr)}.dash-bottom-row{grid-template-columns:1fr}}
+
+/* ── CONFIG GRID ── */
+.config-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.config-item{background:rgba(0,242,255,0.03);border:1px solid rgba(0,242,255,0.06);padding:10px 12px;border-radius:8px}
+.config-label{font-size:10px;text-transform:uppercase;color:var(--accent);letter-spacing:0.5px;font-weight:700;margin-bottom:4px}
+.config-value{font-size:12.5px;color:var(--text);word-break:break-word}
+
+/* ── STATS GRID ── */
+.stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:rgba(0,242,255,0.04);border:1px solid rgba(0,242,255,0.07);padding:12px;border-radius:9px}
+.stat .slbl{font-size:11px;color:var(--muted)}
+.stat .sval{font-family:Syne;font-weight:700;font-size:14px;margin-top:5px}
+
+/* ── SECTION TITLE ── */
+.section-title{font-size:11px;text-transform:uppercase;color:var(--accent);letter-spacing:0.6px;font-weight:700;margin-bottom:12px}
+
+/* ── TRADE DETAIL ── */
+.detail-row{display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.detail-chip{background:rgba(0,242,255,0.05);border:1px solid rgba(0,242,255,0.1);border-radius:8px;padding:8px 12px;flex:1;min-width:120px}
+.detail-chip .dlbl{font-size:10px;text-transform:uppercase;color:var(--muted);letter-spacing:0.5px;margin-bottom:3px}
+.detail-chip .dval{font-size:14px;font-weight:600}
+.detail-note{background:rgba(255,200,71,0.05);border:1px solid rgba(255,200,71,0.1);border-radius:9px;padding:12px 14px;margin-top:10px}
+.detail-note .nlbl{font-size:10px;text-transform:uppercase;color:var(--yellow);letter-spacing:0.5px;font-weight:700;margin-bottom:6px}
+.detail-note .ntxt{font-size:13px;color:var(--muted);white-space:pre-wrap;line-height:1.6}
+
+/* ── TOAST ── */
+#toast{position:fixed;bottom:24px;right:24px;z-index:99999;background:rgba(10,10,18,0.95);border:1px solid rgba(0,242,255,0.2);color:var(--text);padding:12px 18px;border-radius:10px;font-size:13px;opacity:0;transition:opacity 0.3s;pointer-events:none}
+#toast.show{opacity:1}
+
+/* ── BADGE ── */
+.badge{display:inline-flex;align-items:center;justify-content:center;background:var(--accent);color:#000;border-radius:99px;font-size:10px;font-weight:700;padding:2px 7px;line-height:1.4}
+
+/* ── PNL COLOR ── */
+.pos{color:var(--green)}
+.neg{color:var(--red)}
+.neu{color:var(--muted)}
+
+/* ── EMPTY STATE ── */
+.empty-state{text-align:center;padding:60px 24px;color:var(--muted)}
+.empty-state .icon{font-size:36px;margin-bottom:14px;opacity:0.5}
+
+/* ── SECTION VISIBILITY ── */
+.section{display:none}
+.section.visible{display:block}
+
+/* ── STARS RATING ── */
+.stars{display:flex;gap:4px;font-size:18px}
+.star{cursor:pointer;color:rgba(255,255,255,0.12);transition:all 0.15s;text-shadow:none}
+.star:hover,.star.active{color:var(--yellow);text-shadow:0 0 8px rgba(255,200,71,0.5)}
+
+/* ── FEEDBACK CARDS ── */
+.feedback-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px}
+.feedback-card{background:linear-gradient(145deg,rgba(15,17,22,0.95),rgba(10,12,18,0.9));border:1px solid rgba(255,255,255,0.06);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:16px;transition:all 0.2s;position:relative;overflow:hidden}
+.feedback-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,rgba(0,242,255,0.4),rgba(0,136,255,0.2),transparent);opacity:0;transition:opacity 0.2s}
+.feedback-card:hover{border-color:rgba(0,242,255,0.12);transform:translateY(-1px);box-shadow:0 8px 24px rgba(0,0,0,0.3)}
+.feedback-card:hover::before{opacity:1}
+.feedback-card-header{display:flex;align-items:center;gap:12px}
+.feedback-avatar{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,rgba(0,212,180,0.2),rgba(0,136,255,0.2));border:1px solid rgba(0,212,180,0.2);display:flex;align-items:center;justify-content:center;font-family:Syne;font-weight:800;font-size:16px;color:#00d4b4;flex-shrink:0}
+.feedback-student-name{font-family:Syne;font-weight:700;font-size:15px;color:var(--text)}
+.feedback-file-link{font-size:11px;color:var(--accent);text-decoration:none;display:flex;align-items:center;gap:4px;margin-top:2px;opacity:0.8}
+.feedback-file-link:hover{opacity:1;text-decoration:underline}
+.feedback-divider{height:1px;background:rgba(255,255,255,0.04)}
+.feedback-rating-row{display:flex;align-items:center;justify-content:space-between}
+.feedback-rating-label{font-size:11px;text-transform:uppercase;letter-spacing:0.6px;color:var(--muted);font-weight:700}
+.feedback-comment-area{background:rgba(0,0,0,0.25);border:1px solid rgba(255,255,255,0.07);border-radius:10px;padding:12px;color:var(--text);font-family:inherit;font-size:13px;resize:vertical;min-height:80px;width:100%;transition:all 0.2s;line-height:1.5}
+.feedback-comment-area:focus{outline:none;border-color:rgba(0,242,255,0.25);background:rgba(0,242,255,0.03);box-shadow:0 0 0 3px rgba(0,242,255,0.06)}
+.feedback-comment-area::placeholder{color:rgba(255,255,255,0.2)}
+.feedback-actions{display:flex;gap:8px}
+.feedback-status-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:6px;font-size:10px;font-weight:700;letter-spacing:0.4px}
+.feedback-status-badge.sent{background:rgba(0,230,118,0.1);color:#00e676;border:1px solid rgba(0,230,118,0.2)}
+.feedback-status-badge.pending{background:rgba(255,200,71,0.1);color:#ffc847;border:1px solid rgba(255,200,71,0.2)}
+.feedback-status-badge.archived{background:rgba(0,136,255,0.1);color:#0088ff;border:1px solid rgba(0,136,255,0.2)}
+
+/* ── RESOURCES UPGRADED ── */
+.resources-header-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:20px}
+.resources-chapter-select{padding:9px 12px;border-radius:10px;border:1px solid rgba(0,242,255,0.12);background:rgba(0,242,255,0.04);color:var(--text);font-family:inherit;font-size:13px;min-width:200px;cursor:pointer;transition:all 0.2s}
+.resources-chapter-select:focus{outline:none;border-color:rgba(0,242,255,0.3)}
+.resource-row-pdf{display:flex;align-items:center;gap:8px}
+.resource-pdf-icon{width:32px;height:32px;border-radius:8px;background:rgba(255,71,87,0.1);border:1px solid rgba(255,71,87,0.2);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:14px}
+.resource-pdf-name{color:var(--accent);font-weight:600;font-size:13px;text-decoration:none}
+.resource-pdf-name:hover{text-decoration:underline}
+.resource-rating-pill{display:inline-flex;align-items:center;gap:4px;background:rgba(255,200,71,0.1);border:1px solid rgba(255,200,71,0.2);border-radius:8px;padding:4px 10px;font-size:12px;font-weight:700;color:#ffc847}
+.resource-submitter{display:flex;align-items:center;gap:8px}
+.resource-submitter-avatar{width:26px;height:26px;border-radius:8px;background:linear-gradient(135deg,rgba(0,212,180,0.2),rgba(0,136,255,0.2));display:flex;align-items:center;justify-content:center;font-family:Syne;font-weight:800;font-size:11px;color:#00d4b4;flex-shrink:0}
+
+/* ── RESPONSIVE ── */
+@media(max-width:900px){
+  .sidebar{width:180px}
+  .sidebar.collapsed{margin-left:-180px}
+  .sidebar-toggle{right:-38px}
+}
+@media(max-width:700px){
+  .config-grid,.stats-grid{grid-template-columns:1fr 1fr}
+  .header{flex-direction:column;align-items:flex-start}
+  .metrics-row{gap:8px}
+  .modal-box.modal-lg{max-width:100%}
+  .sidebar{width:160px}
+  .sidebar.collapsed{margin-left:-160px}
+  .sidebar-toggle{right:-36px;width:32px;height:32px;font-size:12px}
+}
+@media(max-width:480px){
+  .config-grid,.stats-grid{grid-template-columns:1fr}
+  .sidebar{width:140px;padding:16px 0}
+  .sidebar-item{padding:10px 12px;font-size:12px;margin-bottom:4px}
+  .sidebar-toggle{right:-34px;width:28px;height:28px;font-size:10px}
+}
+</style>
+</head>
+<body>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<!-- INFO TOOLTIP -->
+<div class="info-tooltip" id="info-tooltip"></div>
+
+<!-- LOGIN -->
+<div class="login-screen" id="login-screen">
+  <div class="login-box">
+    <div class="logo">Tradeversity</div>
+    <div style="font-family:Syne;font-size:16px;font-weight:700;margin-bottom:6px">Admin Login </div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:20px">Sign in to access the panel</div>
+    <input id="admin-email" class="input" type="email" placeholder="Email" style="margin-bottom:10px"/>
+    <input id="admin-pw" class="input" type="password" placeholder="Password" onkeydown="if(event.key==='Enter')doAdminLogin()" style="margin-bottom:14px"/>
+    <button class="btn" style="width:100%;justify-content:center" onclick="doAdminLogin()">Sign In →</button>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div class="app-wrapper" id="app" style="display:none">
+  <!-- SIDEBAR -->
+  <div class="sidebar" id="sidebar">
+    <button class="sidebar-toggle" onclick="toggleSidebar()">☰</button>
+
+    <!-- Logo -->
+    <div class="sidebar-logo">
+      <div class="sidebar-logo-text"><span class="trade">TRADE</span><span class="versity">VERSITY</span></div>
+    </div>
+
+    <!-- Nav -->
+    <nav class="sidebar-nav">
+      <div class="sidebar-section-label">Overview</div>
+      <div class="sidebar-item active" onclick="switchSection('dashboard',this)">
+        <span class="s-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></span>
+        <span class="s-label">Dashboard</span>
+      </div>
+
+      <div class="sidebar-section-label">Management</div>
+      <div class="sidebar-item" onclick="switchSection('journals',this)">
+        <span class="s-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>
+        <span class="s-label">Journals</span>
+      </div>
+      <div class="sidebar-item" onclick="switchSection('reports',this)">
+        <span class="s-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg></span>
+        <span class="s-label">Reports</span>
+      </div>
+      <div class="sidebar-item" onclick="switchSection('feedback',this)">
+        <span class="s-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
+        <span class="s-label">Feedback</span>
+      </div>
+
+      <div class="sidebar-section-label">Tools</div>
+      <div class="sidebar-item" onclick="switchSection('resources',this)">
+        <span class="s-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></span>
+        <span class="s-label">Resources</span>
+      </div>
+    </nav>
+
+    <!-- Footer: user + logout -->
+    <div class="sidebar-footer">
+      <div class="sidebar-user">
+        <div class="sidebar-avatar" id="sidebar-avatar">A</div>
+        <div class="sidebar-user-info">
+          <div class="sidebar-user-name" id="sidebar-username">Admin</div>
+          <div class="sidebar-user-status">Live Account</div>
+        </div>
+      </div>
+      <button class="sidebar-logout" onclick="logoutAdmin()">Logout</button>
+    </div>
+  </div>
+
+  <!-- MAIN CONTENT -->
+  <div class="main-content">
+    <div class="container" id="main-container">
+      
+      <!-- ════ DASHBOARD SECTION ════ -->
+      <div class="section visible" id="section-dashboard">
+
+        <!-- Action buttons top right -->
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:24px;flex-wrap:wrap">
+          <button class="btn" onclick="document.getElementById('file-input').click()">+ Import JSON</button>
+          <button class="btn btn-warn" onclick="clearLocalData()">Clear Local</button>
+          <button class="btn btn-danger" onclick="resetAllData()">Reset All</button>
+        </div>
+
+        <!-- ── WELCOME HERO ── -->
+        <div class="dash-hero">
+          <div class="dash-hero-bg"></div>
+          <div class="dash-hero-content">
+            <div class="dash-greeting" id="dash-greeting">Good morning</div>
+            <div class="dash-username" id="dash-admin-name">Admin <span>👋</span></div>
+            <div class="dash-subtitle">Here's what's happening in your academy today.</div>
+          </div>
+          <div class="dash-status-pill" id="dash-status-pill">
+            <span class="dash-status-dot"></span> System Online
+          </div>
+        </div>
+
+        <!-- ── STATS ROW ── -->
+        <div class="dash-stats-row">
+          <div class="dash-stat-card">
+            <div class="dash-stat-icon" style="background:rgba(0,212,180,0.12);color:#00d4b4">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            </div>
+            <div class="dash-stat-info">
+              <div class="dash-stat-label">Students</div>
+              <div class="dash-stat-value" id="dash-total-students">0</div>
+            </div>
+          </div>
+          <div class="dash-stat-card">
+            <div class="dash-stat-icon" style="background:rgba(0,136,255,0.12);color:#0088ff">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            </div>
+            <div class="dash-stat-info">
+              <div class="dash-stat-label">Journals</div>
+              <div class="dash-stat-value" id="dash-total-journals">0</div>
+            </div>
+          </div>
+          <div class="dash-stat-card">
+            <div class="dash-stat-icon" style="background:rgba(245,200,66,0.12);color:#f5c842">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            </div>
+            <div class="dash-stat-info">
+              <div class="dash-stat-label">Reports</div>
+              <div class="dash-stat-value" id="dash-total-reports">0</div>
+            </div>
+          </div>
+          <div class="dash-stat-card">
+            <div class="dash-stat-icon" style="background:rgba(255,71,87,0.12);color:#ff4757">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            </div>
+            <div class="dash-stat-info">
+              <div class="dash-stat-label">Feedback</div>
+              <div class="dash-stat-value" id="dash-unread-feedback">0</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── BOTTOM ROW: meta info + recent activity ── -->
+        <div class="dash-bottom-row">
+
+          <!-- Meta info -->
+          <div class="dash-meta-card">
+            <div class="section-title" style="margin-bottom:14px">Session Info</div>
+            <div class="dash-meta-row">
+              <span class="dash-meta-lbl">Last Import</span>
+              <span class="dash-meta-val" id="dash-last-import">—</span>
+            </div>
+            <div class="dash-meta-row">
+              <span class="dash-meta-lbl">Last Login</span>
+              <span class="dash-meta-val" id="dash-last-login">—</span>
+            </div>
+            <div class="dash-meta-row">
+              <span class="dash-meta-lbl">System Status</span>
+              <span class="dash-meta-val" style="color:#00d4b4">● Online</span>
+            </div>
+          </div>
+
+          <!-- Recent activity -->
+          <div class="dash-activity-card">
+            <div class="section-title" style="margin-bottom:14px">Recent Activity</div>
+            <div id="dash-activity-list">
+              <div style="color:var(--muted);font-size:12px;text-align:center;padding:20px 0">No activity yet</div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ════ JOURNALS SECTION ════ -->
+      <div class="section" id="section-journals">
+        <div class="header">
+          <div>
+            <div class="h-title">Trade Journals</div>
+            <div class="h-sub">Student trading data exports</div>
+          </div>
+        </div>
+
+        <div class="card" id="exports-card">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+            <div class="section-title" style="margin-bottom:0">Student Exports</div>
+            <span id="exports-count" style="font-size:12px;color:var(--muted)">0 records</span>
+          </div>
+          <div class="table-wrap" id="exports-table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Student Name</th>
+                  <th>Trades</th>
+                  <th>TPs</th>
+                  <th>SLs</th>
+                  <th>BEs</th>
+                  <th>P&L</th>
+                  <th>Win Rate</th>
+                  <th style="width:130px">Actions</th>
+                  <th style="width:80px">Delete</th>
+                </tr>
+              </thead>
+              <tbody id="exports-tbody"></tbody>
+            </table>
+          </div>
+          <div id="empty-state" class="empty-state">
+            <div class="icon">📊</div>
+            <div style="font-family:Syne;font-weight:700;font-size:16px;margin-bottom:8px">No data yet</div>
+            <div style="font-size:13px">Import a student JSON file or wait for submissions</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ════ REPORTS SECTION ════ -->
+      <div class="section" id="section-reports">
+        <div class="header">
+          <div>
+            <div class="h-title">Reports</div>
+            <div class="h-sub">Student trading reports</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+            <div class="section-title" style="margin-bottom:0">Report Submissions</div>
+            <span id="reports-count" style="font-size:12px;color:var(--muted)">0 records</span>
+          </div>
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Student Name</th>
+                  <th>Report PDF</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="reports-tbody">
+                <tr><td colspan="4" style="text-align:center;color:var(--muted);padding:24px">No reports yet</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ════ FEEDBACK SECTION ════ -->
+      <div class="section" id="section-feedback">
+        <div class="header">
+          <div>
+            <div class="h-title">Feedback</div>
+            <div class="h-sub">Student reviews and ratings</div>
+          </div>
+          <span id="feedback-count" style="font-size:12px;color:var(--muted);background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);padding:6px 12px;border-radius:8px">0 records</span>
+        </div>
+        <div id="feedback-grid-container" class="feedback-grid"></div>
+        <div id="feedback-empty" style="display:none;text-align:center;padding:60px 24px;color:var(--muted)">
+          <div style="font-size:36px;margin-bottom:14px;opacity:0.4">💬</div>
+          <div style="font-family:Syne;font-weight:700;font-size:16px;margin-bottom:8px">No feedback yet</div>
+          <div style="font-size:13px">Reports submitted by students will appear here</div>
+        </div>
+      </div>
+
+      <!-- ════ RESOURCES SECTION ════ -->
+      <div class="section" id="section-resources">
+        <div class="header">
+          <div>
+            <div class="h-title">Resources</div>
+            <div class="h-sub">Approved PDFs sorted by rating</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="resources-header-row">
+            <select id="resources-chapter-select" class="resources-chapter-select" onchange="renderResourcesTable((window.__exports_list||[]).filter(r=>r.payload?.archived===true))">
+              <option value="Unorganized Reports">Unorganized Reports</option>
+            </select>
+            <button class="btn btn-sm" onclick="event.stopPropagation();createChapter()">+ New chapter</button>
+            <button class="btn btn-sm btn-ghost" onclick="event.stopPropagation();renameChapter()">Rename</button>
+            <button class="btn btn-sm btn-danger" onclick="event.stopPropagation();deleteChapter()">Delete</button>
+            <span id="resources-count" style="font-size:12px;color:var(--muted);margin-left:auto;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);padding:5px 10px;border-radius:7px">0 items</span>
+          </div>
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>PDF Name</th>
+                  <th>Rating</th>
+                  <th>Submitted By</th>
+                  <th style="width:140px">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="resources-tbody">
+                <tr><td colspan="4" style="text-align:center;color:var(--muted);padding:32px">No resources yet</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Hidden file input -->
+<input id="file-input" type="file" accept="application/json" style="display:none" onchange="handleFile(this.files)">
+
+<!-- ══ STUDENT MODAL ══ -->
+<div class="modal-overlay" id="student-modal" onclick="if(event.target===this)closeStudentModal()">
+  <div class="modal-box modal-lg">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title" id="sm-name">Student</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:3px" id="sm-meta">—</div>
+      </div>
+      <button class="modal-close" onclick="closeStudentModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <!-- Metrics -->
+      <div class="metrics-row" id="sm-metrics"></div>
+
+      <!-- Config + Stats -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px" id="sm-config-stats-grid">
+        <div>
+          <div class="section-title">Trading Config</div>
+          <div class="config-grid" id="sm-config"></div>
+        </div>
+        <div>
+          <div class="section-title">Summary Stats</div>
+          <div class="stats-grid" id="sm-stats"></div>
+        </div>
+      </div>
+
+      <!-- Trade journal -->
+      <div class="section-title">Trade Journal <span id="sm-trade-count" style="font-weight:400;color:var(--muted);text-transform:none;letter-spacing:0;font-size:11px"></span></div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr><th>Date</th><th>Asset</th><th>Entry</th><th>Exit</th><th>P&L</th><th>Result</th><th>Notes</th></tr>
+          </thead>
+          <tbody id="sm-trades-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ TRADE DETAIL MODAL ══ -->
+<div class="modal-overlay" id="trade-modal" onclick="if(event.target===this)closeTradeModal()">
+  <div class="modal-box modal-md">
+    <div class="modal-header">
+      <div class="modal-title">Trade Details</div>
+      <button class="modal-close" onclick="closeTradeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="trade-modal-body"></div>
+  </div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════
+   SUPABASE
+═══════════════════════════════════════ */
+const supabaseClient = supabase.createClient(
+  'https://snsinlyovmsznmesbako.supabase.co',
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNuc2lubHlvdm1zem5tZXNiYWtvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAzMTIxNTcsImV4cCI6MjA5NTg4ODE1N30.lMhqMRJ4gNyEqA8szRM46SbsOiamAJ9xPXp6UhVSi2g'
+);
+
+/* ═══════════════════════════════════════
+   HELPERS
+═══════════════════════════════════════ */
+function parsePnl(s){
+  const str=(s==null?'0':String(s)).replace(/[+,]/g,'').replace(/[−–\u2212\u2013]/g,'-').trim();
+  return parseFloat(str)||0;
+}
+function fmtPnl(n){return(n>=0?'+':'')+n.toFixed(2)}
+function pnlClass(n){return n>0?'pos':n<0?'neg':'neu'}
+
+let _toastTimer;
+function toast(msg,color='#00f2ff'){
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.style.borderColor=color+'44';
+  el.classList.add('show');
+  clearTimeout(_toastTimer);
+  _toastTimer=setTimeout(()=>el.classList.remove('show'),2800);
+}
+
+/* ═══════════════════════════════════════
+   SIDEBAR
+═══════════════════════════════════════ */
+function toggleSidebar(){
+  document.getElementById('sidebar').classList.toggle('collapsed');
+}
+
+function switchSection(sectionName, el){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('visible'));
+  const section=document.getElementById('section-'+sectionName);
+  if(section) section.classList.add('visible');
+  document.querySelectorAll('.sidebar-item').forEach(item=>item.classList.remove('active'));
+  const target = el || document.querySelector(`[onclick*="'${sectionName}'"]`);
+  if(target) target.classList.add('active');
+}
+
+/* ═══════════════════════════════════════
+   AUTH
+═══════════════════════════════════════ */
+function getPendingExports(){try{return JSON.parse(sessionStorage.getItem('pending_exports')||'[]')}catch(e){return[]}}
+function setPendingExports(a){sessionStorage.setItem('pending_exports',JSON.stringify(a||[]))}
+function clearPendingExports(){sessionStorage.removeItem('pending_exports')}
+
+async function doAdminLogin(){
+  const email=document.getElementById('admin-email').value.trim();
+  const pw=document.getElementById('admin-pw').value;
+  if(!email||!pw){alert('Enter email and password');return}
+  try{
+    const {error}=await supabaseClient.auth.signInWithPassword({email,password:pw});
+    if(error) throw error;
+    showAdminApp();
+    await loadAllExports();
+  }catch(err){alert('Login failed: '+(err.message||err))}
+}
+
+function showAdminApp(){
+  document.getElementById('login-screen').style.display='none';
+  document.getElementById('app').style.display='flex';
+  subscribeToExportChanges();
+  // Set user info
+  supabaseClient.auth.getSession().then(({data})=>{
+    const email=data?.session?.user?.email||'Admin';
+    const name=email.split('@')[0];
+    const initials=name.slice(0,1).toUpperCase();
+    // Sidebar
+    const el=document.getElementById('sidebar-username');
+    const av=document.getElementById('sidebar-avatar');
+    if(el) el.textContent=name;
+    if(av) av.textContent=initials;
+    // Dashboard hero
+    const heroName=document.getElementById('dash-admin-name');
+    if(heroName) heroName.innerHTML=name+' <span>👋</span>';
+    // Greeting by hour
+    const hr=new Date().getHours();
+    const greet=hr<12?'Good morning,':hr<18?'Good afternoon,':'Good evening,';
+    const greetEl=document.getElementById('dash-greeting');
+    if(greetEl) greetEl.textContent=greet;
+    // Last login
+    const llEl=document.getElementById('dash-last-login');
+    if(llEl){
+      const now=new Date();
+      llEl.textContent='Today at '+now.toLocaleTimeString('fr-DZ',{hour:'2-digit',minute:'2-digit'});
+    }
+  });
+}
+function showLogin(){
+  document.getElementById('login-screen').style.display='flex';
+  document.getElementById('app').style.display='none';
+}
+function logoutAdmin(){showLogin();document.getElementById('admin-pw').value=''}
+
+function subscribeToExportChanges(){
+  if(window.__exportsRealtimeSub) return;
+  try{
+    window.__exportsRealtimeSub = supabaseClient.channel('exports-changes')
+      .on('postgres_changes',{event:'INSERT',schema:'public',table:'exports'},()=>loadAllExports())
+      .on('postgres_changes',{event:'UPDATE',schema:'public',table:'exports'},()=>loadAllExports())
+      .on('postgres_changes',{event:'DELETE',schema:'public',table:'exports'},()=>loadAllExports())
+      .subscribe();
+  }catch(e){
+    console.warn('Realtime subscribe failed:', e);
+  }
+}
+
+async function initAuthState(){
+  try{
+    const {data,error}=await supabaseClient.auth.getSession();
+    if(error||!data?.session){showLogin();return}
+    showAdminApp();
+    await loadAllExports();
+  }catch{showLogin()}
+}
+initAuthState();
+
+/* ═══════════════════════════════════════
+   IMPORT / FILE
+═══════════════════════════════════════ */
+function handleFile(files){
+  if(!files||!files.length) return;
+  const reader=new FileReader();
+  reader.onload=function(e){
+    try{
+      const data=JSON.parse(e.target.result);
+      openStudentModal(data);
+    }catch(err){alert('Invalid JSON: '+err.message)}
+  };
+  reader.readAsText(files[0]);
+}
+
+/* ═══════════════════════════════════════
+   LOAD EXPORTS & UPDATE DASHBOARD
+═══════════════════════════════════════ */
+async function loadAllExports(){
+  try{
+    const {data:session}=await supabaseClient.auth.getSession();
+    if(!session?.session) throw new Error('Not authenticated');
+    const {data,error}=await supabaseClient.from('exports').select('*').order('created_at',{ascending:false});
+    if(error) throw error;
+    const cleaned = await cleanupInvalidExports(data||[]);
+    const journals = cleaned.filter(r=>r.payload?.type==='journal');
+    const reports = cleaned.filter(r=>r.payload?.type==='report' && r.payload?.archived!==true);
+    const archived = cleaned.filter(r=>r.payload?.type==='report' && r.payload?.archived===true);
+    window.__exports_list = cleaned;
+    renderExports(journals);
+    window.__journal_exports_list = journals;
+    updateDashboard(journals, reports, archived);
+    renderReportsAndFeedback(reports, archived);
+  }catch(err){
+    console.error('Load failed:',err);
+    toast('Failed to load: '+(err.message||err),'#ff4757');
+  }
+}
+
+function isValidExportRow(row){
+  const payload=row.payload||{};
+  if(payload.type==='journal') return true;
+  if(payload.type==='report'){
+    const name=String(payload.fileName||'').trim();
+    const ext=(name.split('.').pop()||'').toLowerCase();
+    const allowed=['pdf','doc','docx','doc'];
+    if(!allowed.includes(ext)) return false;
+    if(!payload.fileData && !payload.fileUrl) return false;
+    return true;
+  }
+  return false;
+}
+
+function findDuplicateExportIds(list){
+  const seen=new Set();
+  const ids=[];
+  list.forEach(row=>{
+    const payload=row.payload||{};
+    const student=(row.student_name||payload.name||'').trim();
+    if(payload.type==='report'){
+      const key=[payload.type, student, payload.fileName, payload.uploadedAt].join('|');
+      if(seen.has(key)) ids.push(row.id);
+      else seen.add(key);
+    }else if(payload.type==='journal'){
+      const key=[payload.type, student, JSON.stringify(payload.trades||[]), JSON.stringify(payload.checklists||[])].join('|');
+      if(seen.has(key)) ids.push(row.id);
+      else seen.add(key);
+    }
+  });
+  return ids;
+}
+
+async function cleanupInvalidExports(list){
+  const toDelete = list.filter(r=>!isValidExportRow(r)).map(r=>r.id).filter(Boolean);
+  if(toDelete.length){
+    const {error} = await supabaseClient.from('exports').delete().in('id',toDelete);
+    if(error) console.warn('Invalid export cleanup failed:', error);
+  }
+  const valid = list.filter(r=>isValidExportRow(r));
+  const duplicateIds = findDuplicateExportIds(valid);
+  if(duplicateIds.length){
+    const {error} = await supabaseClient.from('exports').delete().in('id',duplicateIds);
+    if(error) console.warn('Duplicate export cleanup failed:', error);
+  }
+  return valid.filter(r=>!duplicateIds.includes(r.id));
+}
+
+function updateDashboard(journals,reports,archived){
+  const allRows=[...journals,...reports,...archived];
+  const uniqueStudents=new Set(allRows.map(r=>(r.payload||{}).name||'Unknown'));
+  document.getElementById('dash-total-students').textContent=uniqueStudents.size;
+
+  const totalJournals=journals.length;
+  document.getElementById('dash-total-journals').textContent=totalJournals;
+  const pendingFeedback = reports.filter(r=>!((r.payload||{}).feedback?.sentAt)).length;
+  document.getElementById('dash-total-reports').textContent=reports.length;
+  document.getElementById('dash-unread-feedback').textContent=pendingFeedback;
+
+  if(allRows.length){
+    const latest=allRows[0];
+    const d=new Date(latest.created_at);
+    document.getElementById('dash-last-import').textContent=
+      d.toLocaleDateString('fr-DZ',{day:'2-digit',month:'2-digit',year:'numeric'})+
+      ' '+d.toLocaleTimeString('fr-DZ',{hour:'2-digit',minute:'2-digit'});
+  }
+
+  const actList=document.getElementById('dash-activity-list');
+  if(!allRows.length){
+    actList.innerHTML='<div style="color:var(--muted);font-size:12px;text-align:center;padding:20px 0">No activity yet</div>';
+  }else{
+    actList.innerHTML=allRows.slice(0,5).map(r=>{
+      const name=(r.payload||{}).name||'Unknown';
+      const initials=name.slice(0,1).toUpperCase();
+      const trades=Array.isArray((r.payload||{}).trades)?(r.payload||{}).trades:[];
+      const pnl=trades.reduce((s,t)=>s+parsePnl(t.pnl),0);
+      const pnlClass=pnl>0?'pos':pnl<0?'neg':'neu';
+      const pnlStr=pnl>0?'+'+pnl.toFixed(2):pnl.toFixed(2);
+      const d=new Date(r.created_at);
+      const timeStr=d.toLocaleDateString('fr-DZ',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('fr-DZ',{hour:'2-digit',minute:'2-digit'});
+      return `<div class="dash-activity-item">
+        <div class="dash-activity-avatar">${initials}</div>
+        <div class="dash-activity-info">
+          <div class="dash-activity-name">${name}</div>
+          <div class="dash-activity-time">${timeStr} · ${trades.length} trade${trades.length!==1?'s':''}</div>
+        </div>
+        <div class="dash-activity-badge ${pnlClass}">${pnlStr}</div>
+      </div>`;
+    }).join('');
+  }
+}
+
+function renderExports(list){
+  window.__journal_exports_list=list;
+  const tbody=document.getElementById('exports-tbody');
+  const empty=document.getElementById('empty-state');
+  const wrap=document.getElementById('exports-table-wrap');
+  document.getElementById('exports-count').textContent=list.length+' record'+(list.length!==1?'s':'');
+
+  if(!list.length){
+    wrap.style.display='none'; empty.style.display='block'; return;
+  }
+  wrap.style.display='block'; empty.style.display='none';
+  tbody.innerHTML='';
+
+  list.forEach((row,idx)=>{
+    const payload=row.payload||{};
+    const name=row.student_name||payload.name||'Unknown';
+    const trades=Array.isArray(payload.trades)?payload.trades:[];
+    const tps=trades.filter(t=>parsePnl(t.pnl)>0).length;
+    const sls=trades.filter(t=>parsePnl(t.pnl)<0).length;
+    const bes=trades.filter(t=>parsePnl(t.pnl)===0).length;
+    const totalPnl=trades.reduce((a,t)=>a+parsePnl(t.pnl),0);
+    const winRate=trades.length?Math.round((tps/trades.length)*10000)/100:0;
+    const config=payload.config||{};
+    const stats=payload.stats||{};
+
+    const tr=document.createElement('tr');
+    tr.innerHTML=`
+      <td style="color:var(--muted);font-size:12px">${new Date(row.created_at).toLocaleString()}</td>
+      <td>
+        <span class="stu-name-cell"
+          data-idx="${idx}"
+          onmouseenter="showNameTooltip(event,${idx})"
+          onmouseleave="hideTooltip()"
+          onclick="event.stopPropagation();openStudentModal(window.__journal_exports_list[${idx}].payload)">
+          ${name}
+        </span>
+      </td>
+      <td>${trades.length}</td>
+      <td class="pos">${tps}</td>
+      <td class="neg">${sls}</td>
+      <td class="neu">${bes}</td>
+      <td class="${pnlClass(totalPnl)}">${fmtPnl(totalPnl)}</td>
+      <td>${winRate.toFixed(1)}%</td>
+      <td>
+        <div style="display:flex;gap:5px">
+          <button class="btn btn-sm" onclick="event.stopPropagation();openStudentModal(window.__journal_exports_list[${idx}].payload)">View</button>
+          <button class="btn btn-sm btn-ghost" onclick="event.stopPropagation();downloadExport(${idx})">↓</button>
+        </div>
+      </td>
+      <td>
+        <button class="btn btn-sm btn-danger" onclick="event.stopPropagation();deleteJournalExport('${row.id}')">Delete</button>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+async function deleteJournalExport(id){
+  if(!confirm('Delete this journal? This cannot be undone.')) return;
+  try{
+    const {error}=await supabaseClient.from('exports').delete().eq('id',id);
+    if(error) throw error;
+    toast('Journal deleted');
+    await loadAllExports();
+  }catch(err){alert('Delete failed: '+(err.message||err));}
+}
+
+function renderReportsAndFeedback(reports, archived){
+  renderReportsTable(reports);
+  renderFeedbackTable(reports);
+  renderResourcesTable(archived);
+}
+
+function renderReportsTable(reports){
+  const tbody=document.getElementById('reports-tbody');
+  const count=reports.length;
+  document.getElementById('reports-count').textContent=count+' record'+(count!==1?'s':'');
+  if(!count){
+    tbody.innerHTML='<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:24px">No reports yet</td></tr>';
+    return;
+  }
+  tbody.innerHTML='';
+  reports.forEach((row,idx)=>{
+    const payload=row.payload||{};
+    const name=payload.name||row.student_name||'Unknown';
+    const date = payload.uploadedAt ? new Date(payload.uploadedAt).toLocaleString() : new Date(row.created_at).toLocaleString();
+    const fileName = payload.fileName || `${name.replace(/[^a-z0-9]/gi,'_')}_report.pdf`;
+    const tr=document.createElement('tr');
+    tr.innerHTML=`
+      <td style="color:var(--muted);font-size:12px">${date}</td>
+      <td>${name}</td>
+      <td><a href="#" onclick="event.preventDefault();downloadReportPDF('${row.id}');">${fileName}</a></td>
+      <td style="display:flex;gap:8px">
+        <button class="btn btn-sm btn-ghost" onclick="event.stopPropagation();downloadReportPDF('${row.id}')">Download</button>
+        <button class="btn btn-sm btn-danger" onclick="event.stopPropagation();deleteReport('${row.id}')">Delete</button>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function renderFeedbackTable(reports){
+  const grid=document.getElementById('feedback-grid-container');
+  const empty=document.getElementById('feedback-empty');
+  const count=reports.length;
+  document.getElementById('feedback-count').textContent=count+' record'+(count!==1?'s':'');
+  if(!count){
+    grid.innerHTML='';
+    if(empty) empty.style.display='block';
+    return;
+  }
+  if(empty) empty.style.display='none';
+  grid.innerHTML='';
+  reports.forEach((row)=>{
+    const payload=row.payload||{};
+    const id=row.id;
+    const name=payload.name||row.student_name||'Unknown';
+    const initials=name.slice(0,1).toUpperCase();
+    const fileName = payload.fileName || `${name.replace(/[^a-z0-9]/gi,'_')}_report.pdf`;
+    const existingRating = Number(payload.feedback?.rating)||0;
+    const existingComment = payload.feedback?.comment||'';
+    const isSent = !!(payload.feedback?.sentAt);
+    const isArchived = payload.archived===true;
+    const starsHtml = [1,2,3,4,5].map(i=>`<span class="star ${existingRating>=i?'active':''}" onclick="event.stopPropagation();setFeedbackRating('${id}',${i})">★</span>`).join('');
+    let statusBadge='';
+    if(isArchived) statusBadge=`<span class="feedback-status-badge archived">● Archived</span>`;
+    else if(isSent) statusBadge=`<span class="feedback-status-badge sent">● Sent</span>`;
+    else statusBadge=`<span class="feedback-status-badge pending">● Pending</span>`;
+    const card=document.createElement('div');
+    card.className='feedback-card';
+    card.innerHTML=`
+      <div class="feedback-card-header">
+        <div class="feedback-avatar">${initials}</div>
+        <div style="flex:1;min-width:0">
+          <div class="feedback-student-name">${name}</div>
+          <a class="feedback-file-link" href="#" onclick="event.preventDefault();downloadReportPDF('${row.id}')">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            ${fileName}
+          </a>
+        </div>
+        ${statusBadge}
+      </div>
+      <div class="feedback-divider"></div>
+      <div>
+        <div class="feedback-rating-row">
+          <span class="feedback-rating-label">Rating</span>
+          <div id="feedback-stars-${id}" class="stars" data-rating="${existingRating}">${starsHtml}</div>
+        </div>
+      </div>
+      <textarea id="feedback-comment-${id}" class="feedback-comment-area" placeholder="Write admin feedback here...">${existingComment}</textarea>
+      <div class="feedback-actions">
+        <button class="btn btn-sm" style="flex:1;justify-content:center" onclick="event.stopPropagation();sendFeedback('${id}', false)">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          Send Feedback
+        </button>
+        <button class="btn btn-sm btn-warn" style="flex:1;justify-content:center" onclick="event.stopPropagation();sendFeedback('${id}', true)">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+          Send & Archive
+        </button>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+function setFeedbackRating(reportId, value){
+  const container=document.getElementById('feedback-stars-'+reportId);
+  if(!container) return;
+  container.dataset.rating=value;
+  Array.from(container.children).forEach((star,idx)=>{
+    if(idx<value) star.classList.add('active'); else star.classList.remove('active');
+  });
+}
+
+function buildReportHtml(payload){
+  const data=payload||{};
+  const name = data.name || 'Student Report';
+  const date = data.generatedAt ? new Date(data.generatedAt).toLocaleString() : new Date().toLocaleString();
+  const summary = data.summary || '';
+  return `<!doctype html><html><head><meta charset="utf-8"><title>${name}</title><style>body{font-family:Arial,Helvetica,sans-serif;color:#111;background:#fff;padding:24px}h1,h2{margin:0 0 12px}p{margin:0 0 10px}table{width:100%;border-collapse:collapse;margin-top:16px}th,td{border:1px solid #ccc;padding:8px;text-align:left;font-size:12px}th{background:#f5f5f5}</style></head><body><h1>${name}</h1><p><strong>Generated:</strong> ${date}</p><p>${summary}</p></body></html>`;
+}
+
+function downloadReportPDF(id){
+  const list=window.__exports_list||[];
+  const row=list.find(item=>item.id===id);
+  if(!row){alert('Report not found');return;}
+  const payload=row.payload||{};
+  if(payload.fileData && payload.fileName){
+    const blob = dataURLToBlob(payload.fileData);
+    downloadFile(payload.fileName, payload.fileType || 'application/octet-stream', blob);
+    return;
+  }
+  const html = payload.reportHtml || buildReportHtml(payload);
+  const wrapper=document.createElement('div');
+  wrapper.style.position='fixed';wrapper.style.left='-9999px';wrapper.style.top='-9999px';
+  wrapper.innerHTML=html;
+  document.body.appendChild(wrapper);
+  const fileName = `${(payload.name||'report').replace(/[^a-z0-9]/gi,'_')}_report.pdf`;
+  html2pdf().set({
+    margin:0.4,
+    filename:fileName,
+    image:{type:'jpeg',quality:0.98},
+    html2canvas:{scale:2,useCORS:true},
+    jsPDF:{unit:'in',format:'a4',orientation:'portrait'}
+  }).from(wrapper).save().then(()=>{wrapper.remove();}).catch(err=>{wrapper.remove();alert('PDF export failed: '+(err.message||err));});
+}
+
+async function deleteReport(id){
+  if(!confirm('Delete this report? This cannot be undone.')) return;
+  try{
+    const {error}=await supabaseClient.from('exports').delete().eq('id',id);
+    if(error) throw error;
+    toast('Report deleted');
+    await loadAllExports();
+  }catch(err){alert('Delete failed: '+(err.message||err));}
+}
+
+function dataURLToBlob(dataURL){
+  const parts = dataURL.split(',');
+  const meta = parts[0] || '';
+  const base64 = parts[1] || '';
+  const binary = atob(base64);
+  const array = new Uint8Array(binary.length);
+  for(let i=0;i<binary.length;i++) array[i]=binary.charCodeAt(i);
+  const typeMatch = meta.match(/data:([^;]+);/);
+  return new Blob([array],{type: typeMatch ? typeMatch[1] : 'application/octet-stream'});
+}
+
+function downloadFile(name,type,blob){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=name;
+  a.click();
+}
+
+function renderResourcesTable(archived){
+  const tbody=document.getElementById('resources-tbody');
+  const count=archived.length;
+  document.getElementById('resources-count').textContent=count+' item'+(count!==1?'s':'');
+  const select=document.getElementById('resources-chapter-select');
+  const chapters=getResourceChapters(archived);
+  const current = select?.value || 'Unorganized Reports';
+  if(select){
+    select.innerHTML = chapters.map(ch=>`<option value="${ch}">${ch}</option>`).join('');
+    if(!chapters.includes(current)) select.value='Unorganized Reports';
+  }
+  const chosen = select ? select.value : current;
+  const filtered = archived.filter(r=>((r.payload||{}).resourceChapter||'Unorganized Reports')===chosen);
+  if(chosen==='Unorganized Reports'){
+    filtered.sort((a,b)=>(Number(b.payload?.resourceRating||0)-Number(a.payload?.resourceRating||0)));
+  }
+  if(!filtered.length){
+    tbody.innerHTML='<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:24px">No archived reports in this section</td></tr>';
+    return;
+  }
+  tbody.innerHTML='';
+  filtered.forEach(row=>{
+    const payload=row.payload||{};
+    const name=payload.name||row.student_name||'Unknown';
+    const rating=Number(payload.resourceRating||payload.feedback?.rating||0);
+    const fileName=payload.fileName||`${name.replace(/[^a-z0-9]/gi,'_')}_report.pdf`;
+    const tr=document.createElement('tr');
+    const submitterInitial=(name.slice(0,1)||'?').toUpperCase();
+    tr.innerHTML=`
+      <td>
+        <div class="resource-row-pdf">
+          <div class="resource-pdf-icon">📄</div>
+          <a class="resource-pdf-name" href="#" onclick="event.preventDefault();downloadReportPDF('${row.id}');">${fileName}</a>
+        </div>
+      </td>
+      <td>${rating>0?`<span class="resource-rating-pill">${rating} ★</span>`:'<span style="color:var(--muted);font-size:12px">Unrated</span>'}</td>
+      <td>
+        <div class="resource-submitter">
+          <div class="resource-submitter-avatar">${submitterInitial}</div>
+          <span style="font-size:13px;color:rgba(255,255,255,0.7)">${name}</span>
+        </div>
+      </td>
+      <td>
+        <div style="display:flex;gap:6px">
+          <button class="btn btn-sm btn-ghost" onclick="event.stopPropagation();moveArchivedReport('${row.id}')">Move</button>
+          <button class="btn btn-sm btn-danger" onclick="event.stopPropagation();deleteArchivedReport('${row.id}')">Delete</button>
+        </div>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function getResourceChapters(archived){
+  const saved = loadResourceChapters();
+  const fromPayload = Array.from(new Set(archived.map(r=>r.payload?.resourceChapter||'').filter(c=>c&&c!=='Unorganized Reports')));
+  const combined = [...new Set(['Unorganized Reports', ...saved, ...fromPayload])];
+  return combined;
+}
+
+function loadResourceChapters(){
+  try{return JSON.parse(localStorage.getItem('admin_report_chapters')||'[]')||[]}catch(e){return[]}
+}
+function saveResourceChapters(list){
+  localStorage.setItem('admin_report_chapters',JSON.stringify(list||[]));
+}
+
+async function sendFeedback(id, archive){
+  const list=window.__exports_list||[];
+  const row=list.find(item=>item.id===id);
+  if(!row) return alert('Report not found');
+  const stars=document.getElementById('feedback-stars-'+id);
+  const rating = stars ? Number(stars.dataset.rating||'0') : 0;
+  const commentEl=document.getElementById('feedback-comment-'+id);
+  const comment = commentEl ? commentEl.value.trim() : '';
+  if(!rating){return alert('Please choose a rating before sending feedback.');}
+  const payload = {...row.payload, feedback:{rating,comment,sentAt:new Date().toISOString()}, feedbackNotification:{rating,comment,seen:false}};
+  if(archive){
+    payload.archived=true;
+    payload.resourceChapter='Unorganized Reports';
+    payload.resourceRating=rating;
+    payload.archivedAt=new Date().toISOString();
+  }
+  try{
+    const {error}=await supabaseClient.from('exports').update({payload}).eq('id',id);
+    if(error) throw error;
+    toast(archive?'Feedback sent and archived':'Feedback sent');
+    await loadAllExports();
+  }catch(err){alert('Failed to send feedback: '+(err.message||err));}
+}
+
+async function moveArchivedReport(id){
+  const list=window.__exports_list||[];
+  const row=list.find(item=>item.id===id);
+  if(!row) return alert('Report not found');
+  const chapters=getResourceChapters(list.filter(r=>r.payload?.archived===true));
+  const target = prompt('Move report to chapter:', chapters.filter(c=>c!=='Unorganized Reports').join(', ') || 'Unorganized Reports');
+  if(!target) return;
+  const name=target.trim();
+  if(!name) return;
+  const payload={...row.payload};
+  payload.resourceChapter=name;
+  try{
+    const {error}=await supabaseClient.from('exports').update({payload}).eq('id',id);
+    if(error) throw error;
+    if(name!=='Unorganized Reports'){
+      const chaptersList = loadResourceChapters();
+      if(!chaptersList.includes(name)){
+        chaptersList.push(name); saveResourceChapters(chaptersList);
+      }
+    }
+    toast('Report moved to '+name);
+    await loadAllExports();
+  }catch(err){alert('Move failed: '+(err.message||err));}
+}
+
+async function deleteArchivedReport(id){
+  if(!confirm('Delete this archived report? This cannot be undone.')) return;
+  try{
+    const {error}=await supabaseClient.from('exports').delete().eq('id',id);
+    if(error) throw error;
+    toast('Archived report deleted');
+    await loadAllExports();
+  }catch(err){alert('Delete failed: '+(err.message||err));}
+}
+
+async function createChapter(){
+  const name=prompt('New chapter name:');
+  if(!name) return;
+  const trimmed=name.trim();
+  if(!trimmed||trimmed==='Unorganized Reports') return alert('Invalid chapter name.');
+  const chapters=loadResourceChapters();
+  if(chapters.includes(trimmed)) return alert('Chapter already exists.');
+  chapters.push(trimmed); saveResourceChapters(chapters);
+  toast('Chapter created');
+  renderResourcesTable((window.__exports_list||[]).filter(r=>r.payload?.archived===true));
+}
+
+async function renameChapter(){
+  const chapters=loadResourceChapters();
+  if(!chapters.length) return alert('No custom chapters to rename.');
+  const current=prompt('Current chapter name:', chapters[0]);
+  if(!current) return;
+  if(!chapters.includes(current.trim())) return alert('Chapter not found.');
+  const next=prompt('Rename chapter to:', current.trim());
+  if(!next) return;
+  const trimmed=next.trim();
+  if(!trimmed||trimmed==='Unorganized Reports') return alert('Invalid chapter name.');
+  if(chapters.includes(trimmed)) return alert('A chapter with that name already exists.');
+  const updated=chapters.map(c=>c===current.trim()?trimmed:c);
+  saveResourceChapters(updated);
+  const archived=(window.__exports_list||[]).filter(r=>r.payload?.archived===true && r.payload?.resourceChapter===current.trim());
+  await Promise.all(archived.map(r=>{
+    const payload={...r.payload, resourceChapter:trimmed};
+    return supabaseClient.from('exports').update({payload}).eq('id',r.id);
+  }));
+  toast('Chapter renamed');
+  await loadAllExports();
+}
+
+async function deleteChapter(){
+  const chapters=loadResourceChapters();
+  if(!chapters.length) return alert('No custom chapters to delete.');
+  const current=prompt('Chapter to delete:', chapters[0]);
+  if(!current) return;
+  const trimmed=current.trim();
+  if(!chapters.includes(trimmed)) return alert('Chapter not found.');
+  if(!confirm('Delete chapter "'+trimmed+'"? Archived reports will move back to Unorganized Reports.')) return;
+  const updated=chapters.filter(c=>c!==trimmed);
+  saveResourceChapters(updated);
+  const archived=(window.__exports_list||[]).filter(r=>r.payload?.archived===true && r.payload?.resourceChapter===trimmed);
+  await Promise.all(archived.map(r=>{
+    const payload={...r.payload, resourceChapter:'Unorganized Reports'};
+    return supabaseClient.from('exports').update({payload}).eq('id',r.id);
+  }));
+  toast('Chapter deleted');
+  await loadAllExports();
+}
+
+/* ═══════════════════════════════════════
+   NAME TOOLTIP
+═══════════════════════════════════════ */
+function showNameTooltip(event, idx){
+  const list=window.__exports_list||[];
+  if(!list[idx]) return;
+  const row=list[idx];
+  const payload=row.payload||{};
+  const trades=Array.isArray(payload.trades)?payload.trades:[];
+  const config=payload.config||{};
+  const tps=trades.filter(t=>parsePnl(t.pnl)>0).length;
+  const totalPnl=trades.reduce((a,t)=>a+parsePnl(t.pnl),0);
+  const winRate=trades.length?Math.round((tps/trades.length)*10000)/100:0;
+
+  const tip=document.getElementById('info-tooltip');
+  tip.innerHTML=`
+    <div class="info-tooltip-title">${payload.name||'Unknown'}</div>
+    <div class="info-tooltip-row"><span class="lbl">Trades</span><span class="val">${trades.length}</span></div>
+    <div class="info-tooltip-row"><span class="lbl">Total P&L</span><span class="val ${pnlClass(totalPnl)}">${fmtPnl(totalPnl)}</span></div>
+    <div class="info-tooltip-row"><span class="lbl">Win Rate</span><span class="val">${winRate.toFixed(1)}%</span></div>
+    ${config.accountSize?`<div class="info-tooltip-row"><span class="lbl">Account</span><span class="val">$${Number(config.accountSize).toFixed(0)}</span></div>`:''}
+    <div class="info-tooltip-row"><span class="lbl">Submitted</span><span class="val">${new Date(row.created_at).toLocaleDateString()}</span></div>
+  `;
+
+  // Position near cursor
+  const rect=event.currentTarget.getBoundingClientRect();
+  tip.style.left=(rect.left)+'px';
+  tip.style.top=(rect.bottom+8)+'px';
+
+  // Keep inside viewport
+  requestAnimationFrame(()=>{
+    const tipRect=tip.getBoundingClientRect();
+    if(tipRect.right>window.innerWidth-12){
+      tip.style.left=(window.innerWidth-tipRect.width-12)+'px';
+    }
+  });
+
+  tip.classList.add('visible');
+}
+
+function hideTooltip(){
+  document.getElementById('info-tooltip').classList.remove('visible');
+}
+
+/* ═══════════════════════════════════════
+   STUDENT MODAL
+═══════════════════════════════════════ */
+function openStudentModal(d){
+  if(!d) return;
+  const modal=document.getElementById('student-modal');
+  const trades=Array.isArray(d.trades)?d.trades:[];
+  const config=d.config||{};
+  const stats=d.stats||{};
+
+  // Header
+  document.getElementById('sm-name').textContent=d.name||'Unknown';
+  document.getElementById('sm-meta').textContent=d.generatedAt?'Generated: '+new Date(d.generatedAt).toLocaleString():'';
+
+  // Metrics
+  const totalPnl=trades.reduce((a,t)=>a+parsePnl(t.pnl),0);
+  const tps=trades.filter(t=>parsePnl(t.pnl)>0).length;
+  const winRate=trades.length?Math.round((tps/trades.length)*10000)/100:0;
+  document.getElementById('sm-metrics').innerHTML=`
+    <div class="metric-card">
+      <div class="metric-label">Account Size</div>
+      <div class="metric-value">${config.accountSize?'$'+Number(config.accountSize).toFixed(0):'—'}</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Total P&L</div>
+      <div class="metric-value ${pnlClass(totalPnl)}">${fmtPnl(totalPnl)}</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Win Rate</div>
+      <div class="metric-value">${winRate.toFixed(1)}%</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Trades</div>
+      <div class="metric-value">${trades.length}</div>
+    </div>
+  `;
+
+  // Config
+  const configEl=document.getElementById('sm-config');
+  let cfgHTML='';
+  Object.entries(config).forEach(([k,v])=>{
+    cfgHTML+=`<div class="config-item"><div class="config-label">${k}</div><div class="config-value">${v!=null?v:'—'}</div></div>`;
+  });
+  configEl.innerHTML=cfgHTML||'<div style="color:var(--muted);font-size:12px">No config data</div>';
+
+  // Stats
+  const statsEl=document.getElementById('sm-stats');
+  statsEl.innerHTML='';
+  Object.entries(stats).forEach(([k,v])=>{
+    const el=document.createElement('div'); el.className='stat';
+    el.innerHTML=`<div class="slbl">${k}</div><div class="sval">${v}</div>`;
+    statsEl.appendChild(el);
+  });
+  if(!Object.keys(stats).length) statsEl.innerHTML='<div style="color:var(--muted);font-size:12px">No stats</div>';
+
+  // Trade count
+  document.getElementById('sm-trade-count').textContent='— '+trades.length+' trades';
+
+  // Trades
+  const tbody=document.getElementById('sm-trades-tbody');
+  tbody.innerHTML='';
+  if(!trades.length){
+    tbody.innerHTML='<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:24px">No trades recorded</td></tr>';
+  } else {
+    trades.forEach(t=>{
+      const pnlVal=parsePnl(t.pnl);
+      const notes=[t.entryReason||'',t.exitReason||'',t.mistakes||'',t.lessons||''].filter(Boolean).join(' / ');
+      const tr=document.createElement('tr');
+      tr.innerHTML=`
+        <td>${t.date||'—'}</td>
+        <td style="font-weight:600">${t.asset||'—'}</td>
+        <td>${t.entry||'—'}</td>
+        <td>${t.exit||'—'}</td>
+        <td class="${pnlClass(pnlVal)}">${t.pnl!=null?t.pnl:'—'}</td>
+        <td>${t.result||'—'}</td>
+        <td style="color:var(--muted);font-size:11px;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${notes.slice(0,80)||'—'}</td>
+      `;
+      tr.style.cursor='pointer';
+      tr.title='Click to see full details';
+      tr.onclick=()=>openTradeModal(t);
+      tbody.appendChild(tr);
+    });
+  }
+
+  modal.classList.add('open');
+  document.body.style.overflow='hidden';
+}
+
+function closeStudentModal(){
+  document.getElementById('student-modal').classList.remove('open');
+  document.body.style.overflow='';
+}
+
+/* ═══════════════════════════════════════
+   TRADE DETAIL MODAL
+═══════════════════════════════════════ */
+function openTradeModal(t){
+  const pnlVal=parsePnl(t.pnl);
+  const body=document.getElementById('trade-modal-body');
+  body.innerHTML=`
+    <div class="detail-row">
+      <div class="detail-chip">
+        <div class="dlbl">Asset</div>
+        <div class="dval">${t.asset||'—'}</div>
+      </div>
+      <div class="detail-chip">
+        <div class="dlbl">Date</div>
+        <div class="dval">${t.date||'—'} ${t.time||''}</div>
+      </div>
+      <div class="detail-chip">
+        <div class="dlbl">Result</div>
+        <div class="dval">${t.result||'—'}</div>
+      </div>
+    </div>
+    <div class="detail-row">
+      <div class="detail-chip">
+        <div class="dlbl">Entry</div>
+        <div class="dval">${t.entry||'—'}</div>
+      </div>
+      <div class="detail-chip">
+        <div class="dlbl">Exit</div>
+        <div class="dval">${t.exit||'—'}</div>
+      </div>
+      <div class="detail-chip">
+        <div class="dlbl">P&L</div>
+        <div class="dval ${pnlClass(pnlVal)}">${t.pnl!=null?t.pnl:'—'}</div>
+      </div>
+    </div>
+    ${t.entryReason?`<div class="detail-note"><div class="nlbl">Entry Reason</div><div class="ntxt">${t.entryReason}</div></div>`:''}
+    ${t.exitReason?`<div class="detail-note"><div class="nlbl">Exit Reason</div><div class="ntxt">${t.exitReason}</div></div>`:''}
+    ${t.mistakes?`<div class="detail-note" style="border-color:rgba(255,71,87,0.15);background:rgba(255,71,87,0.04)"><div class="nlbl" style="color:var(--red)">Mistakes</div><div class="ntxt">${t.mistakes}</div></div>`:''}
+    ${t.lessons?`<div class="detail-note" style="border-color:rgba(0,230,118,0.15);background:rgba(0,230,118,0.04)"><div class="nlbl" style="color:var(--green)">Lessons</div><div class="ntxt">${t.lessons}</div></div>`:''}
+  `;
+  document.getElementById('trade-modal').classList.add('open');
+}
+
+function closeTradeModal(){
+  document.getElementById('trade-modal').classList.remove('open');
+}
+
+/* ═══════════════════════════════════════
+   KEYBOARD
+═══════════════════════════════════════ */
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){
+    if(document.getElementById('trade-modal').classList.contains('open')) closeTradeModal();
+    else closeStudentModal();
+  }
+});
+
+/* ═══════════════════════════════════════
+   DOWNLOAD / RESET / CLEAR
+═══════════════════════════════════════ */
+function downloadExport(i){
+  const list=window.__journal_exports_list||[]; if(!list[i]) return;
+  const row=list[i];
+  const name=(row.student_name||'student')+'_'+new Date(row.created_at).toISOString().slice(0,19).replace(/[:T]/g,'-')+'.json';
+  const blob=new Blob([JSON.stringify(row.payload,null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; a.click();
+}
+
+function clearLocalData(){
+  if(!confirm('Clear all local/session data?')) return;
+  clearPendingExports();
+  window.__exports_list=[];
+  document.getElementById('exports-tbody').innerHTML='';
+  document.getElementById('empty-state').style.display='block';
+  document.getElementById('exports-table-wrap').style.display='none';
+  closeStudentModal(); closeTradeModal();
+  toast('Local data cleared');
+}
+
+async function resetAllData(){
+  if(!confirm('Delete ALL student data (local + Supabase)? Cannot be undone.')) return;
+  try{
+    toast('Resetting...','#ffd700');
+    const {data:rows,error:selErr}=await supabaseClient.from('exports').select('id');
+    if(selErr) throw selErr;
+    const ids=(rows||[]).map(r=>r.id).filter(Boolean);
+    if(ids.length){
+      const {error:delErr}=await supabaseClient.from('exports').delete().in('id',ids);
+      if(delErr) throw delErr;
+    }
+    clearPendingExports();
+    window.__exports_list=[];
+    document.getElementById('exports-tbody').innerHTML='';
+    document.getElementById('empty-state').style.display='block';
+    document.getElementById('exports-table-wrap').style.display='none';
+    document.getElementById('exports-count').textContent='0 records';
+    closeStudentModal(); closeTradeModal();
+    toast('All data removed');
+    updateDashboard([],[],[]);
+  }catch(err){
+    alert('Reset failed: '+(err.message||err));
+  }
+}
+
+/* ═══════════════════════════════════════
+   POSTMESSAGE (student app → admin)
+═══════════════════════════════════════ */
+window.addEventListener('message',function(e){
+  try{
+    const msg=e.data;
+    if(!msg||msg.type!=='student_export') return;
+    try{e.source.postMessage({type:'student_export_ack'},e.origin)}catch{}
+  }catch{}
+},false);
+</script>
+</body>
+</html>
